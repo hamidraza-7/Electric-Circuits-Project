@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DC Circuit Simulator</title>
+
+  <!-- ============================================================
+       PART 1: STYLE (how the page looks)
+       ============================================================ -->
+  <style>
+    body {
+      font-family: system-ui, Arial, sans-serif;
+      max-width: 760px;
+      margin: 24px auto;
+      padding: 0 16px;
+      color: #1d2733;
+      background: #f7f9fb;
+    }
+    h1 { margin-bottom: 4px; }
+    p.hint { margin-top: 0; color: #5a6877; }
+
+    canvas {
+      width: 100%;                 /* shrink on small screens */
+      background: #ffffff;
+      border: 1px solid #c9d3dd;
+      border-radius: 6px;
+    }
+
+    .toolbar { margin: 12px 0; display: flex; gap: 12px; align-items: center; }
+    button {
+      font-size: 16px;
+      padding: 8px 22px;
+      border: none;
+      border-radius: 6px;
+      background: #1f6feb;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover { background: #1558c0; }
+    button:focus-visible { outline: 3px solid #9ec1ff; outline-offset: 2px; }
+
+    #message { color: #5a6877; }
+    #message.error { color: #b42318; font-weight: bold; }
+
+    table { border-collapse: collapse; width: 100%; margin-bottom: 20px; background: white; }
+    th, td { border: 1px solid #d5dde5; padding: 6px 10px; text-align: left; }
+    th { background: #eaf0f6; }
+    h2 { font-size: 18px; margin-bottom: 6px; }
+  </style>
+</head>
+
+<body>
+  <h1>DC Circuit Simulator</h1>
+  <p class="hint">A 12 V source with two 1 kΩ resistors in series. Press Run to solve it.</p>
+
+  <!-- The drawing area. 14 columns x 10 rows of 40-pixel squares = 560 x 400 -->
+  <canvas id="board" width="560" height="400"></canvas>
+
+  <div class="toolbar">
+    <button id="runButton">Run</button>
+    <span id="message">Press Run to see the results.</span>
+  </div>
+
+  <!-- Results tables are filled in by JavaScript after Run -->
+  <h2>Node voltages</h2>
+  <table id="nodeTable"></table>
+
+  <h2>Component currents</h2>
+  <table id="componentTable"></table>
+
+
+  <!-- ============================================================
+       PART 2: JAVASCRIPT (what the page does)
+       ============================================================ -->
+  <script>
+    // ----------------------------------------------------------
+    // 1. THE CIRCUIT DATA
+    //    The circuit is just a list of parts. Each part says which
+    //    two nodes (junctions) it connects. "GND" is the ground
+    //    node, which is always 0 volts.
+    // ----------------------------------------------------------
+    const components = [
+      { id: "V1", type: "source",   value: 12,   n1: "A", n2: "GND",
+        p1: [4, 3],  p2: [4, 7],  labelX: -30, labelY: -6, align: "right" },
+      { id: "R1", type: "resistor", value: 1000, n1: "A", n2: "B",
+        p1: [4, 3],  p2: [10, 3], labelX: 0,   labelY: -34, align: "center" },
+      { id: "R2", type: "resistor", value: 1000, n1: "B", n2: "GND",
+        p1: [10, 3], p2: [10, 7], labelX: 30,  labelY: -6, align: "left" }
+    ];
+    // p1 and p2 are grid positions: [column, row]. They are only
+    // used for drawing. The solver only looks at n1, n2 and value.
+
+    // Where to draw each node's dot and label (grid position + pixel offset)
+    const nodes = {
+      A:   { pos: [4, 3],  dx: -12, dy: -14, align: "right" },
+      B:   { pos: [10, 3], dx: 12,  dy: -14, align: "left"  },
+      GND: { pos: [7, 7],  dx: 28,  dy: -8,  align: "left"  }
+    };
+
+    // A plain wire (only drawn, not part of the maths)
+    const wires = [
+      { p1: [4, 7], p2: [10, 7] }
+    ];
+
+    const CELL = 40;   // size of one grid square in pixels
+
+
+    // ----------------------------------------------------------
+    // 2. THE SOLVER (nodal analysis, G x V = I)
+    //    This is the most important function in the project.
+    //    Read it slowly. Input: list of components.
+    //    Output: voltage of every node + current of every part.
+    // ----------------------------------------------------------
+    function solveCircuit(parts) {
+      // Step 1: find the names of all nodes except ground
+      const nodeNames = [];
+      for (const part of parts) {
+        for (const name of [part.n1, part.n2]) {
+          if (name !== "GND" && !nodeNames.includes(name)) nodeNames.push(name);
+        }
+      }
+
+      // Error check: a circuit without ground cannot be solved
+      const hasGround = parts.some(p => p.n1 === "GND" || p.n2 === "GND");
+      if (!hasGround) throw new Error("Missing ground: connect one node to GND.");
+
+      // Voltage sources need one extra unknown each (the current through them)
+      const sources = parts.filter(p => p.type === "source");
+
+      // Step 2: build the matrix equation  A x X = Z
+      //   X = [ voltage of each node..., current of each source... ]
+      const size = nodeNames.length + sources.length;
+      const A = [];
+      const Z = [];
+      for (let i = 0; i < size; i++) {
+        A.push(new Array(size).fill(0));
+        Z.push(0);
+      }
+
+      // Helper: row/column number of a node (ground has none, it is 0 V)
+      const index = name => (name === "GND" ? -1 : nodeNames.indexOf(name));
+
+      // Step 3: "stamp" every component into the matrix
+      let sourceNumber = 0;
+      for (const part of parts) {
+        const a = index(part.n1);
+        const b = index(part.n2);
+
+        if (part.type === "resistor") {
+          const g = 1 / part.value;          // conductance = 1 / resistance
+          if (a >= 0) A[a][a] += g;
+          if (b >= 0) A[b][b] += g;
+          if (a >= 0 && b >= 0) {
+            A[a][b] -= g;
+            A[b][a] -= g;
+          }
+        }
+
+        if (part.type === "source") {
+          const k = nodeNames.length + sourceNumber;  // this source's extra unknown
+          if (a >= 0) { A[a][k] += 1; A[k][a] += 1; }
+          if (b >= 0) { A[b][k] -= 1; A[k][b] -= 1; }
+          Z[k] = part.value;                          // V(n1) - V(n2) = source voltage
+          sourceNumber++;
+        }
+      }
+
+      // Step 4: solve the equations
+      const X = solveLinear(A, Z);
+
+      // Step 5: pack the answers into friendly objects
+      const voltages = { GND: 0 };
+      nodeNames.forEach((name, i) => { voltages[name] = X[i]; });
+
+      const currents = {};
+      let s = 0;
+      for (const part of parts) {
+        if (part.type === "resistor") {
+          // Ohm's law: I = (V1 - V2) / R, positive means n1 -> n2
+          currents[part.id] = (voltages[part.n1] - voltages[part.n2]) / part.value;
+        }
+        if (part.type === "source") {
+          // X holds the current going through the source from n1 to n2.
+          // The current the source pushes OUT of its + terminal is the opposite.
+          currents[part.id] = -X[nodeNames.length + s];
+          s++;
+        }
+      }
+
+      return { voltages, currents };
+    }
+
+    // Solves A x X = Z with Gaussian elimination (a standard method).
+    // If the circuit is badly connected the matrix cannot be solved,
+    // and we report a clear error instead of a wrong answer.
+    function solveLinear(A, Z) {
+      const n = Z.length;
+      // Work on copies so the originals are not changed
+      const M = A.map((row, i) => [...row, Z[i]]);
+
+      for (let col = 0; col < n; col++) {
+        // Pick the row with the biggest number in this column
+        let best = col;
+        for (let r = col + 1; r < n; r++) {
+          if (Math.abs(M[r][col]) > Math.abs(M[best][col])) best = r;
+        }
+        if (Math.abs(M[best][col]) < 1e-12) {
+          throw new Error("Cannot solve: a node is floating or a source is shorted.");
+        }
+        [M[col], M[best]] = [M[best], M[col]];   // swap rows
+
+        // Make every other row have a 0 in this column
+        for (let r = 0; r < n; r++) {
+          if (r === col) continue;
+          const factor = M[r][col] / M[col][col];
+          for (let c = col; c <= n; c++) M[r][c] -= factor * M[col][c];
+        }
+      }
+
+      return M.map((row, i) => row[n] / row[i]);
+    }
+
+
+    // ----------------------------------------------------------
+    // 3. DRAWING (canvas)
+    // ----------------------------------------------------------
+    const canvas = document.getElementById("board");
+    const ctx = canvas.getContext("2d");
+
+    function px(gridPoint) {                   // grid [col,row] -> pixels [x,y]
+      return [gridPoint[0] * CELL, gridPoint[1] * CELL];
+    }
+
+    function drawGrid() {
+      ctx.strokeStyle = "#e3e9ef";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= canvas.width; x += CELL) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for (let y = 0; y <= canvas.height; y += CELL) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+    }
+
+    function drawLine(x1, y1, x2, y2) {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+
+    function drawResistor(p1, p2) {
+      const [x1, y1] = px(p1);
+      const [x2, y2] = px(p2);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+      const ux = (x2 - x1) / length, uy = (y2 - y1) / length;   // direction
+      const nx = -uy, ny = ux;                                   // sideways direction
+
+      const start = length * 0.25, end = length * 0.75, teeth = 6, size = 9;
+      drawLine(x1, y1, x1 + ux * start, y1 + uy * start);        // left lead
+
+      ctx.beginPath();
+      ctx.moveTo(x1 + ux * start, y1 + uy * start);
+      for (let i = 1; i <= teeth; i++) {
+        const along = start + (end - start) * (i - 0.5) / teeth;
+        const side = (i % 2 === 1 ? 1 : -1) * size;
+        ctx.lineTo(x1 + ux * along + nx * side, y1 + uy * along + ny * side);
+      }
+      ctx.lineTo(x1 + ux * end, y1 + uy * end);
+      ctx.stroke();
+
+      drawLine(x1 + ux * end, y1 + uy * end, x2, y2);            // right lead
+    }
+
+    function drawSource(p1, p2) {
+      const [x1, y1] = px(p1);
+      const [x2, y2] = px(p2);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+      const ux = (x2 - x1) / length, uy = (y2 - y1) / length;
+      const nx = -uy, ny = ux;
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+
+      // Battery symbol: long plate on the + side (p1), short plate on the - side
+      drawLine(x1, y1, mx - ux * 6, my - uy * 6);
+      drawLine(mx + ux * 6, my + uy * 6, x2, y2);
+      drawLine(mx - ux * 6 + nx * 16, my - uy * 6 + ny * 16, mx - ux * 6 - nx * 16, my - uy * 6 - ny * 16);
+      drawLine(mx + ux * 6 + nx * 9,  my + uy * 6 + ny * 9,  mx + ux * 6 - nx * 9,  my + uy * 6 - ny * 9);
+
+      ctx.fillStyle = "#1d2733";
+      ctx.font = "bold 16px system-ui, Arial";
+      ctx.textAlign = "left";
+      ctx.fillText("+", x1 + 8, y1 + 22);
+    }
+
+    function drawGround(gridPoint) {
+      const [x, y] = px(gridPoint);
+      drawLine(x, y, x, y + 12);
+      drawLine(x - 16, y + 12, x + 16, y + 12);
+      drawLine(x - 10, y + 18, x + 10, y + 18);
+      drawLine(x - 4,  y + 24, x + 4,  y + 24);
+    }
+
+    function formatResistance(r) {
+      if (r >= 1e6) return (r / 1e6) + " MΩ";
+      if (r >= 1e3) return (r / 1e3) + " kΩ";
+      return r + " Ω";
+    }
+
+    function formatVoltage(v) {
+      if (Math.abs(v) < 1e-9) v = 0;           // avoid showing "-0.000"
+      return v.toFixed(3) + " V";
+    }
+
+    function formatCurrent(i) {
+      if (Math.abs(i) < 1e-12) i = 0;
+      return Math.abs(i) >= 1 ? i.toFixed(3) + " A" : (i * 1000).toFixed(3) + " mA";
+    }
+
+    // Draw the whole board. "result" is empty until Run is pressed.
+    function draw(result) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawGrid();
+
+      ctx.strokeStyle = "#1d2733";
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      for (const w of wires) {
+        const [x1, y1] = px(w.p1);
+        const [x2, y2] = px(w.p2);
+        drawLine(x1, y1, x2, y2);
+      }
+      for (const c of components) {
+        if (c.type === "resistor") drawResistor(c.p1, c.p2);
+        if (c.type === "source")   drawSource(c.p1, c.p2);
+      }
+      drawGround(nodes.GND.pos);
+
+      // Component labels (name and value, plus current after Run)
+      ctx.font = "14px system-ui, Arial";
+      for (const c of components) {
+        const [x1, y1] = px(c.p1);
+        const [x2, y2] = px(c.p2);
+        const x = (x1 + x2) / 2 + c.labelX;
+        const y = (y1 + y2) / 2 + c.labelY;
+        ctx.textAlign = c.align;
+
+        const valueText = c.type === "source" ? c.value + " V" : formatResistance(c.value);
+        ctx.fillStyle = "#1d2733";
+        ctx.fillText(c.id + " = " + valueText, x, y);
+
+        if (result) {
+          ctx.fillStyle = "#1f6feb";
+          ctx.fillText(formatCurrent(result.currents[c.id]), x, y + 18);
+        }
+      }
+
+      // Node dots and labels (voltage after Run)
+      for (const name in nodes) {
+        const n = nodes[name];
+        const [x, y] = px(n.pos);
+        ctx.fillStyle = "#d9480f";
+        ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+
+        ctx.textAlign = n.align;
+        ctx.font = "bold 14px system-ui, Arial";
+        const text = result ? name + " = " + formatVoltage(result.voltages[name]) : name;
+        ctx.fillText(text, x + n.dx, y + n.dy);
+      }
+    }
+
+
+    // ----------------------------------------------------------
+    // 4. THE RUN BUTTON
+    // ----------------------------------------------------------
+    const message = document.getElementById("message");
+
+    function showTables(result) {
+      let nodeRows = "<tr><th>Node</th><th>Voltage</th></tr>";
+      for (const name in result.voltages) {
+        nodeRows += "<tr><td>" + name + "</td><td>" + formatVoltage(result.voltages[name]) + "</td></tr>";
+      }
+      document.getElementById("nodeTable").innerHTML = nodeRows;
+
+      let rows = "<tr><th>Component</th><th>Current</th><th>Direction</th></tr>";
+      for (const c of components) {
+        const i = result.currents[c.id];
+        let direction;
+        if (c.type === "source") {
+          direction = "out of the + terminal";
+        } else {
+          direction = i >= 0 ? c.n1 + " → " + c.n2 : c.n2 + " → " + c.n1;
+        }
+        rows += "<tr><td>" + c.id + "</td><td>" + formatCurrent(Math.abs(i)) + "</td><td>" + direction + "</td></tr>";
+      }
+      document.getElementById("componentTable").innerHTML = rows;
+    }
+
+    document.getElementById("runButton").addEventListener("click", function () {
+      try {
+        const result = solveCircuit(components);
+        draw(result);
+        showTables(result);
+        message.textContent = "Solved.";
+        message.className = "";
+      } catch (error) {
+        draw(null);
+        document.getElementById("nodeTable").innerHTML = "";
+        document.getElementById("componentTable").innerHTML = "";
+        message.textContent = error.message;
+        message.className = "error";
+      }
+    });
+
+    // Draw the circuit once when the page first loads
+    draw(null);
+  </script>
+</body>
+</html>
