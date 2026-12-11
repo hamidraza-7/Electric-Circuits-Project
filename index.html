@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Circuit Simulator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- Left: component library (items are built by script.js from components.js) -->
+    <aside class="library" aria-label="Component library">
+      <header class="panel-head"><h2>Library</h2></header>
+      <div class="library-body" id="library">
+        <section class="lib-group">
+          <h3 class="lib-title">Sources</h3>
+          <div class="lib-list" id="libSources"></div>
+        </section>
+        <section class="lib-group">
+          <h3 class="lib-title">Components</h3>
+          <div class="lib-list" id="libComponents"></div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Center: toolbar + grid workspace -->
+    <main class="stage">
+      <div class="toolbar" role="toolbar" aria-label="Simulator toolbar">
+        <button class="btn btn-primary" id="runBtn" type="button" title="Solve the circuit (DC)">
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.6 8z" fill="currentColor" stroke="none"/></svg>
+          <span>Run</span>
+        </button>
+        <button class="btn btn-danger" id="removeAllBtn" type="button" title="Remove every component and wire">
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.6 8.5h6.8l.6-8.5M6.8 7v4M9.2 7v4"/></svg>
+          <span>Remove All</span>
+        </button>
+        <button class="btn" id="animBtn" type="button" aria-pressed="false" title="Show current flowing through the circuit (run a simulation first)">
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8h2.8l1.6-4.5 3 9 1.6-4.5h4"/></svg>
+          <span>Animation</span>
+        </button>
+        <button class="btn" id="themeToggle" type="button" aria-pressed="false">
+          <svg class="icon icon-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.6 5.6 0 0 1 6.4 2.5a5.6 5.6 0 1 0 7.1 7.1z"/></svg>
+          <svg class="icon icon-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg>
+          <span id="themeLabel">Dark mode</span>
+        </button>
+
+        <span class="toolbar-spacer"></span>
+
+        <button class="btn" id="rotateBtn" type="button" disabled title="Rotate the selected component (R)">
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.4v3H10"/></svg>
+          <span>Rotate</span>
+          <kbd>R</kbd>
+        </button>
+      </div>
+
+      <div class="canvas-wrap">
+        <div class="canvas-scroll" id="canvasScroll">
+          <div class="workspace" id="workspace" aria-label="Circuit grid"></div>
+        </div>
+        <div class="empty-hint" id="emptyHint">
+          <p class="empty-title">The grid is empty</p>
+          <p>Drag a part from the library onto the grid,<br>or click a part and then click where it should go.</p>
+        </div>
+      </div>
+
+      <footer class="statusbar">
+        <span id="statusMsg"></span>
+        <span id="statusCoords" class="status-coords"></span>
+      </footer>
+    </main>
+
+    <!-- Right: results panel (tables are empty in Stage 1) -->
+    <aside class="results" aria-label="Results">
+      <header class="panel-head"><h2>Results</h2></header>
+      <div class="results-body">
+        <div class="sim-status" id="simStatus" data-state="idle" role="status" aria-live="polite">
+          <p class="sim-message" id="simMessage"></p>
+          <ul class="sim-details" id="simDetails" hidden></ul>
+        </div>
+
+        <h3>Component Results</h3>
+        <div class="table-wrap">
+          <table id="componentResults">
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th>Name</th>
+                <th>Voltage (V)</th>
+                <th>Current (A)</th>
+                <th>Power (W)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="table-note" id="componentNote">Empty until a simulation has run.</p>
+
+        <h3>Node Voltages</h3>
+        <div class="table-wrap">
+          <table id="nodeVoltages">
+            <thead>
+              <tr>
+                <th>Node</th>
+                <th>Voltage (V)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="table-note" id="nodeNote">Empty until a simulation has run.</p>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- Order matters: each file uses the ones above it -->
+  <script src="components.js"></script>  <!-- part definitions, terminals, units -->
+  <script src="model.js"></script>       <!-- circuit data model (components, wires, junctions) -->
+  <script src="simulation.js"></script>  <!-- DC solver (Modified Nodal Analysis), no DOM access -->
+  <script src="ui.js"></script>          <!-- context menu and edit dialog -->
+  <script src="wires.js"></script>       <!-- wire drawing, selection, junction dots -->
+  <script src="animation.js"></script>   <!-- current-flow animation (uses the stored simulation result) -->
+  <script src="results.js"></script>     <!-- Run, results tables, node labels, outdated state -->
+  <script src="script.js"></script>      <!-- main app: ties everything together -->
+</body>
+</html>
