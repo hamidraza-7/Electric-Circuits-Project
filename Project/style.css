@@ -616,6 +616,26 @@ th:nth-child(n+3) { text-align: right; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .modal-message { margin: 0 0 4px; color: var(--ink); line-height: 1.5; }
 
+/* ---------- Error banner (bright red bar at the bottom of the grid) ---------- */
+.error-banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #e60000;
+  color: #ffffff;
+  border-top: 2px solid #ff4d4d;
+  box-shadow: 0 -2px 12px rgba(230, 0, 0, 0.45);
+  font-size: 14px;
+}
+.error-banner[hidden] { display: none; }
+.error-banner .icon { width: 22px; height: 22px; flex: none; stroke-width: 1.8; }
+.error-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.error-text strong { font-size: 14px; font-weight: 700; }
+.error-text span { font-size: 12.5px; opacity: 0.95; }
+.error-text span:empty { display: none; }
+
 /* ---------- Status bar ---------- */
 .statusbar {
   flex: none;

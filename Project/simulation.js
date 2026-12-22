@@ -68,9 +68,9 @@ const Simulation = (function () {
   const MESSAGES = {
     empty: 'Simulation failed: There are no components to simulate.',
     noground: 'Simulation failed: No reference ground node was detected.',
-    floating: 'Simulation failed: The circuit contains a floating node.',
+    floating: 'Simulation failed: The circuit contains a floating node (no connection to ground).',
     unsupported: 'Simulation failed: This component is not yet supported by the DC solver.',
-    short: 'Simulation failed: An ideal voltage source is short-circuited.',
+    short: 'Simulation failed: The voltage source is short-circuited.',
     conflict: 'Simulation failed: Conflicting ideal voltage sources were detected.',
     singular: 'Simulation failed: The circuit equations are singular or cannot be solved.',
     noconverge: 'Simulation failed: The solver did not converge.',
@@ -177,7 +177,7 @@ const Simulation = (function () {
 
     // Every Ground symbol is the same reference node.
     const grounds = circuit.components.filter((c) => c.type === 'ground');
-    if (grounds.length === 0) fail('noground');
+    if (grounds.length === 0) fail('noground', ['Add a Ground symbol and wire it into the circuit.']);
     grounds.forEach((g) => union(grounds[0].terminals[0].id, g.terminals[0].id));
     const refRoot = find(grounds[0].terminals[0].id);
 

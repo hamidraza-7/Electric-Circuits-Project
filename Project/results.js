@@ -62,6 +62,17 @@ const Results = (function () {
     document.querySelector('.results').dataset.sim = kind;
   }
 
+  // ---------- Error banner ----------
+  function showBanner(message, details) {
+    $('errorTitle').textContent = message.replace(/^Simulation failed:\s*/, 'Error: ');
+    $('errorDetail').textContent = (details && details.length) ? details.join(' ') : '';
+    $('errorBanner').hidden = false;
+  }
+
+  function hideBanner() {
+    $('errorBanner').hidden = true;
+  }
+
   // ---------- Tables ----------
   function fillCell(tr, text, title) {
     const td = document.createElement('td');
@@ -147,6 +158,7 @@ const Results = (function () {
     const result = Simulation.solve(Model.circuit);
     Model.circuit.simulation = result;
     lastResult = result;
+    hideBanner();
 
     if (result.status === 'ok') {
       state = 'ok';
@@ -166,7 +178,7 @@ const Results = (function () {
       clearBadges();
       setNotes(false);
       setStatus('error', result.message, result.details);
-      ctx.flash(result.message);
+      showBanner(result.message, result.details);
       Animation.refresh(); // stops a running animation
     }
   }
@@ -178,6 +190,7 @@ const Results = (function () {
     state = 'stale';
     if (lastResult) lastResult.stale = true;
     clearBadges(); // labels would no longer match the circuit
+    hideBanner();
     setStatus('stale', 'Simulation results outdated \u2014 Run again.', []);
   }
 
@@ -186,6 +199,7 @@ const Results = (function () {
     state = 'idle';
     lastResult = null;
     Model.circuit.simulation = null;
+    hideBanner();
     renderTables(null);
     clearBadges();
     setNotes(false);
