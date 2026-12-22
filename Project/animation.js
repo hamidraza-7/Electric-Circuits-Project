@@ -99,7 +99,7 @@ const Animation = (function () {
     result.components.forEach((c) => {
       if (Math.abs(c.current) < MIN_CURRENT) return;
       const comp = Model.getComponent(c.id);
-      if (!comp || comp.terminals.length < 2) return;
+      if (!comp || comp.terminals.length !== 2) return; // ground and op amp have no 1 -> 2 path
       const a = comp.terminals[0], b = comp.terminals[1];
       const path = makePath([{ x: a.gx, y: a.gy }, { x: b.gx, y: b.gy }], c.current, c.id);
       if (path) paths.push(path);

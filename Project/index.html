@@ -39,6 +39,11 @@
           <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8h2.8l1.6-4.5 3 9 1.6-4.5h4"/></svg>
           <span>Animation</span>
         </button>
+        <button class="btn" id="uploadBtn" type="button" title="Upload a picture of a circuit: it is read locally and rebuilt on the grid">
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10.5V2.5M5 5.2 8 2.3l3 2.9M2.5 10v3.5h11V10"/></svg>
+          <span id="uploadLabel">Upload</span>
+        </button>
+        <input type="file" id="uploadInput" accept="image/*" hidden>
         <button class="btn" id="themeToggle" type="button" aria-pressed="false">
           <svg class="icon icon-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.6 5.6 0 0 1 6.4 2.5a5.6 5.6 0 1 0 7.1 7.1z"/></svg>
           <svg class="icon icon-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg>
@@ -130,6 +135,8 @@
   <script src="wires.js"></script>       <!-- wire drawing, selection, junction dots -->
   <script src="animation.js"></script>   <!-- current-flow animation (uses the stored simulation result) -->
   <script src="results.js"></script>     <!-- Run, results tables, node labels, outdated state -->
+  <script src="scanner.js"></script>     <!-- reads a circuit picture locally (image processing, no network) -->
+  <script src="importer.js"></script>    <!-- upload a circuit picture and rebuild it on the grid -->
   <script src="script.js"></script>      <!-- main app: ties everything together -->
 </body>
 </html>

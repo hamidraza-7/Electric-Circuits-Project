@@ -221,6 +221,8 @@ const Results = (function () {
     run: run,
     markStale: markStale,
     reset: reset,
+    showBanner: showBanner,
+    hideBanner: hideBanner,
     formatQuantity: formatQuantity,
     getState: () => state,
     getLastResult: () => lastResult

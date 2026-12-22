@@ -85,6 +85,27 @@ const COMPONENT_DEFS = {
     symbol: '<path d="M40 0V16M27 16H53M33 22H47M38 28H42"/>'
   },
 
+  // Ideal op amp (infinite gain, no input current): V(in+) = V(in-). Terminals sit on grid
+  // points: the two inputs at the left corners of the box, the output at the right middle.
+  opamp: {
+    label: 'Op Amp',
+    prefix: 'U',
+    group: 'sources',
+    value: 0,
+    unit: '',
+    terminals: [
+      { id: 'a', name: 'in-', x: -2, y: -1, dirX: -1, dirY: 0 },
+      { id: 'b', name: 'in+', x: -2, y: 1, dirX: -1, dirY: 0 },
+      { id: 'c', name: 'out', x: 2, y: 0, dirX: 1, dirY: 0 }
+    ],
+    edit: null,
+    showValue: false,
+    symbol:
+      '<path d="M0 0H22M0 40H22M64 20H80"/>' +
+      '<path d="M22 -4V44L64 20Z"/>' +
+      '<path d="M27 7H33M27 33H33M30 30V36"/>'
+  },
+
   resistor: {
     label: 'Resistor',
     prefix: 'R',
@@ -168,7 +189,7 @@ const COMPONENT_DEFS = {
 
 // Order in which parts appear in the library
 const COMPONENT_ORDER = [
-  'vsource', 'isource', 'ground',
+  'vsource', 'isource', 'ground', 'opamp',
   'resistor', 'capacitor', 'inductor', 'diode', 'led', 'switch'
 ];
 

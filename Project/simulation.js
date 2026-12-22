@@ -62,7 +62,7 @@ const Simulation = (function () {
   const CURRENT_NOISE = 1e-12;       // currents below this (amps) count as zero
 
   const SUPPORTED_TYPES = [
-    'vsource', 'isource', 'ground', 'resistor', 'capacitor', 'inductor', 'diode', 'led', 'switch'
+    'vsource', 'isource', 'ground', 'opamp', 'resistor', 'capacitor', 'inductor', 'diode', 'led', 'switch'
   ];
 
   const MESSAGES = {
@@ -141,7 +141,8 @@ const Simulation = (function () {
       default:
         break;
     }
-    if (c.type !== 'ground' && (!c.terminals || c.terminals.length !== 2)) {
+    const wantedTerminals = c.type === 'opamp' ? 3 : 2;
+    if (c.type !== 'ground' && (!c.terminals || c.terminals.length !== wantedTerminals)) {
       fail('wire', [c.name + ' has no valid terminals.']);
     }
   }
@@ -307,6 +308,10 @@ const Simulation = (function () {
     const byId = new Map(comps.map((c) => [c.id, c]));
     componentResults.forEach((r) => {
       const c = byId.get(r.id);
+      if (c.type === 'opamp') {
+        injection.set(c.terminals[2].id, r.current); // the output terminal supplies the current
+        return;
+      }
       injection.set(c.terminals[0].id, -r.current);
       injection.set(c.terminals[1].id, r.current);
     });
@@ -384,7 +389,13 @@ const Simulation = (function () {
     // Elements = every simulated component with the nodes on its two terminals.
     const elements = comps
       .filter((c) => c.type !== 'ground')
-      .map((c) => ({ comp: c, type: c.type, na: net.nodeOf(c.terminals[0].id), nb: net.nodeOf(c.terminals[1].id) }));
+      .map((c) => ({
+        comp: c,
+        type: c.type,
+        na: net.nodeOf(c.terminals[0].id),
+        nb: net.nodeOf(c.terminals[1].id),
+        nc: c.type === 'opamp' ? net.nodeOf(c.terminals[2].id) : null  // op amp: in-, in+, out
+      }));
 
     // Warnings: terminals that have no wire (the circuit still solves).
     const warnings = [];
@@ -450,6 +461,14 @@ const Simulation = (function () {
         adjacent[el.na.number].push(el.nb.number);
         adjacent[el.nb.number].push(el.na.number);
       }
+      if (el.type === 'opamp') {
+        // The two inputs are held at the same voltage and the output is driven: for this
+        // check all three nodes count as linked (the solver still rejects unsolvable circuits).
+        [[el.na, el.nb], [el.nb, el.nc]].forEach((pair) => {
+          adjacent[pair[0].number].push(pair[1].number);
+          adjacent[pair[1].number].push(pair[0].number);
+        });
+      }
     });
     const seen = new Set([0]);
     const queue = [0];
@@ -472,7 +491,8 @@ const Simulation = (function () {
     // ---------- Build the MNA system ----------
     const n = nodes.length - 1;       // non-reference nodes
     const m = branches.length;        // voltage-source-like unknown currents
-    const size = n + m;
+    const opamps = elements.filter((el) => el.type === 'opamp'); // one unknown output current each
+    const size = n + m + opamps.length;
     const diodes = elements.filter((el) => el.type === 'diode' || el.type === 'led');
     diodes.forEach((el) => { el.model = makeDiode(el.comp.value); });
 
@@ -510,6 +530,15 @@ const Simulation = (function () {
         addA(i, row, 1);  addA(j, row, -1);   // branch current leaves node 1, enters node 2
         addA(row, i, 1);  addA(row, j, -1);   // V(1) - V(2) = value
         b[row] = el.branchVoltage;
+      });
+
+      // Ideal op amp: unknown I = current flowing from the output node into the op amp.
+      // KCL at the output node gets +I; the extra equation is V(in+) - V(in-) = 0.
+      opamps.forEach((el, k) => {
+        const row = n + m + k;
+        addA(idx(el.nc), row, 1);
+        addA(row, idx(el.nb), 1);
+        addA(row, idx(el.na), -1);
       });
       return { A: A, b: b };
     }
@@ -585,19 +614,27 @@ const Simulation = (function () {
           current = d.i + GMIN * voltage;
           break;
         }
+        case 'opamp':
+          // Voltage = output voltage. Current = what the output terminal supplies to the circuit.
+          voltage = el.nc.voltage;
+          current = -x[n + m + opamps.indexOf(el)];
+          note = 'Ideal op amp: V(+) = V(-), no input current. Current shown is the output current.';
+          break;
         default: break;
       }
+      const terminalNodes = { a: el.na.id, b: el.nb.id };
+      if (el.nc) terminalNodes.c = el.nc.id;
       return {
         id: el.comp.id,
         name: el.comp.name,
         type: el.type,
         value: el.comp.value,
-        terminals: { a: el.na.id, b: el.nb.id },
+        terminals: terminalNodes,
         voltage: voltage,
-        current: current,         // positive from terminal 1 to terminal 2
+        current: current,         // positive from terminal 1 to terminal 2 (op amp: out of the output)
         magnitude: Math.abs(current),
         direction: Math.abs(current) < CURRENT_NOISE ? 'none' : current > 0 ? 'a->b' : 'b->a',
-        power: voltage * current, // positive = absorbed, negative = supplied
+        power: el.type === 'opamp' ? -voltage * current : voltage * current, // positive = absorbed, negative = supplied
         note: note
       };
     });

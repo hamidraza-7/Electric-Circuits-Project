@@ -155,17 +155,19 @@
   }
 
   // ---------- Creating components ----------
-  function createComponent(type, gx, gy) {
+  // opts (optional, used by the image import): { name, rotation, value, silent }
+  function createComponent(type, gx, gy, opts) {
     const def = COMPONENT_DEFS[type];
+    opts = opts || {};
 
     const comp = {
       id: 'c' + circuit.nextId++,
       type: type,
-      name: Model.uniqueName(def.prefix),
+      name: opts.name || Model.uniqueName(def.prefix),
       gx: gx,
       gy: gy,
-      rotation: 0,
-      value: def.value,
+      rotation: opts.rotation || 0,
+      value: opts.value !== undefined ? opts.value : def.value,
       unit: def.unit,
       terminals: []
     };
@@ -178,7 +180,7 @@
     renderComponent(comp);
 
     emptyHint.hidden = true;
-    select(comp.id);
+    if (!opts.silent) select(comp.id);
     return comp;
   }
 
@@ -610,6 +612,16 @@
 
   Animation.init({ ws: ws, button: $('animBtn'), flash: flash });
   Results.init({ ws: ws, flash: flash });
+
+  Importer.init({
+    button: $('uploadBtn'),
+    input: $('uploadInput'),
+    createComponent: createComponent,
+    clearAll: removeAll,
+    isEmpty: () => circuit.components.length === 0 && circuit.wires.length === 0 && circuit.junctions.length === 0,
+    renderWires: () => Wires.render(),
+    flash: flash
+  });
 
   buildLibrary();
   refreshStatus();
