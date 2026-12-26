@@ -63,3 +63,43 @@ The dots were not following the sign of the calculated current. The AI changed t
 ### Result
 
 Worked successfully: I got white dots moving along the wires that can be turned on and off. Their direction was wrong at first, which is explained above.
+
+## Stage 6: Rotate, Delete, Undo and Save/Load
+
+Check if my project can Rotate, Delete, Undo, and Save then Load a circuit (same circuit, same answer). If something is missing, add it. If it already works, don't change it.
+
+### 3rd Bug
+
+The Delete key only removed wires. A selected part could only be removed from the right-click menu.
+
+### Fix
+
+The AI made the Delete key remove the selected part too. Rotate already worked, so it was left alone.
+
+### Result
+
+Added, not yet tested in a browser: Undo and Redo buttons (Ctrl+Z and Ctrl+Y), a Save button that downloads the circuit as a file and a Load button that brings back the same circuit. If the circuit had been run before saving, it runs again after loading, so the answer is the same.
+
+## Stage 7: Switch while running
+
+A switch should be open = 0 mA and closed = 6 mA, and it should flip while the circuit is running.
+
+### Result
+
+Added, not yet tested in a browser: when I open or close a switch after pressing Run, the circuit is solved again right away and the tables and the animation change by themselves. I don't have to press Run again.
+
+## Stage 8: Live voltage and current labels
+
+Make the animation dots show direction and move faster for more current. Also show live voltage and current labels on the parts.
+
+### Result
+
+Added, not yet tested in a browser: the dots already moved the right way and faster for more current, so only the labels were new. After Run, each part shows a small label like "5 V · 6 mA". The labels update on every run and disappear when I change the circuit.
+
+## Stage 9: Power table
+
+Add a power table as an extra. Don't show it under the other tables straight away. Show it below a line only when I click "Show power table".
+
+### Result
+
+Added, not yet tested in a browser: below the Node Voltages table there is a line and a "Show power table" button. The table with each part's power, and whether it absorbs or supplies, only shows after I click it. I can click again to hide it.
