@@ -161,7 +161,7 @@
     opts = opts || {};
 
     const comp = {
-      id: 'c' + circuit.nextId++,
+      id: opts.id || 'c' + circuit.nextId++,
       type: type,
       name: opts.name || Model.uniqueName(def.prefix),
       gx: gx,
@@ -532,6 +532,7 @@
       rotateSelected();
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       if (Wires.removeSelected()) e.preventDefault();
+      else if (selectedId) { e.preventDefault(); removeComponent(selectedId); } // Delete also removes the selected part
     }
   });
 
@@ -616,6 +617,19 @@
   Importer.init({
     button: $('uploadBtn'),
     input: $('uploadInput'),
+    createComponent: createComponent,
+    clearAll: removeAll,
+    isEmpty: () => circuit.components.length === 0 && circuit.wires.length === 0 && circuit.junctions.length === 0,
+    renderWires: () => Wires.render(),
+    flash: flash
+  });
+
+  History.init({
+    undoBtn: $('undoBtn'),
+    redoBtn: $('redoBtn'),
+    saveBtn: $('saveBtn'),
+    loadBtn: $('loadBtn'),
+    loadInput: $('loadInput'),
     createComponent: createComponent,
     clearAll: removeAll,
     isEmpty: () => circuit.components.length === 0 && circuit.wires.length === 0 && circuit.junctions.length === 0,

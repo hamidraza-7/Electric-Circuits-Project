@@ -468,6 +468,6 @@ const Model = (function () {
     routePath, routeManual, nearestPointOnPath, canConnect, addWire, addJunction,
     junctionAt, terminalAt, pointInfoAt, connectPointOnWire, wiresAt, pathOrientation,
     removeWire, removeComponent, rerouteForComponent, pruneJunctions, reset,
-    onChange, touch
+    onChange, touch, commit
   };
 })();
