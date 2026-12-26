@@ -525,6 +525,8 @@ th:nth-child(n+3) { text-align: right; }
   white-space: nowrap;
 }
 .node-badge.gnd { color: var(--ink); border-color: var(--ink-muted); }
+/* Voltage / current of a part: neutral colour so it is not mistaken for a node label */
+.node-badge.comp-badge { color: var(--ink); border-color: var(--border); font-weight: 500; }
 
 /* ---------- Toolbar: active and danger buttons ---------- */
 .btn.active {

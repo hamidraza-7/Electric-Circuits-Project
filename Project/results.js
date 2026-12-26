@@ -153,6 +153,25 @@ const Results = (function () {
     });
   }
 
+  // Live voltage / current label next to each part (same numbers as the Component Results table).
+  function renderComponentBadges(result) {
+    if (!result || result.status !== 'ok') return;
+    result.components.forEach((c) => {
+      if (c.type === 'ground') return; // nothing meaningful to show
+      const comp = Model.getComponent(c.id);
+      if (!comp) return;
+      const vertical = comp.rotation === 90 || comp.rotation === 270;
+      const badge = document.createElement('div');
+      badge.className = 'node-badge comp-badge';
+      badge.textContent = formatQuantity(c.voltage, 'V') + ' \u00B7 ' + formatQuantity(c.current, 'A');
+      badge.title = c.name + ': V = ' + exact(c.voltage, 'V') + ', I = ' + exact(c.current, 'A');
+      badge.style.left = (comp.gx * GRID + (vertical ? -62 : 0)) + 'px';
+      badge.style.top = (comp.gy * GRID + (vertical ? 0 : 30)) + 'px';
+      if (vertical) badge.style.transform = 'translate(-100%, -50%)';
+      badgeLayer.appendChild(badge);
+    });
+  }
+
   // ---------- Run ----------
   function run() {
     const result = Simulation.solve(Model.circuit);
@@ -164,6 +183,7 @@ const Results = (function () {
       state = 'ok';
       renderTables(result);
       renderBadges(result);
+      renderComponentBadges(result);
       setNotes(true);
       const details = [];
       details.push(result.nodes.length + ' nodes, ' + result.components.length + ' components.');
