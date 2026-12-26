@@ -209,8 +209,10 @@
   }
 
   function toggleSwitch(comp) {
+    const simulated = Results.getState() !== 'idle'; // the circuit has been run: keep the answer live
     comp.value = comp.value === 'closed' ? 'open' : 'closed';
     renderComponent(comp);
+    if (simulated) Results.run(); // re-solve at once (also updates a running animation)
     flash(comp.name + ' is now ' + comp.value + '.');
   }
 
@@ -282,9 +284,12 @@
 
         if (errors.name || errors.value) return errors;
 
+        const simulated = Results.getState() !== 'idle';
+        const before = comp.value;
         comp.name = input.name;
         if (def.edit) comp.value = input.value; // unit stays the base unit (e.g. F); display adds the prefix
         renderComponent(comp);
+        if (simulated && comp.type === 'switch' && comp.value !== before) Results.run(); // switch flipped in the dialog
         refreshStatus();
         return null;
       }
