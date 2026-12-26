@@ -139,6 +139,28 @@
           </table>
         </div>
         <p class="table-note" id="nodeNote">Empty until a simulation has run.</p>
+
+        <!-- Extra: power table, hidden until the button is pressed -->
+        <div class="extra-divider">
+          <button class="btn" id="powerToggle" type="button" aria-expanded="false" aria-controls="powerSection">Show power table</button>
+        </div>
+        <div id="powerSection" hidden>
+          <h3>Power</h3>
+          <div class="table-wrap">
+            <table id="powerResults">
+              <thead>
+                <tr>
+                  <th>Component</th>
+                  <th>Name</th>
+                  <th>Power (W)</th>
+                  <th>Role</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="table-note" id="powerNote">Empty until a simulation has run.</p>
+        </div>
       </div>
     </aside>
 

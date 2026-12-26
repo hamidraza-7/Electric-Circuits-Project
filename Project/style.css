@@ -501,6 +501,9 @@ kbd {
 /* Old numbers stay visible but clearly marked as not current */
 .results[data-sim="stale"] tbody td { opacity: 0.4; font-style: italic; }
 
+/* Extra tables sit below a line and are opened with a button */
+.extra-divider { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border); }
+
 td:nth-child(n+3) { white-space: nowrap; text-align: right; }
 th:nth-child(n+3) { text-align: right; }
 

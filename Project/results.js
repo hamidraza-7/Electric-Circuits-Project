@@ -81,11 +81,38 @@ const Results = (function () {
     tr.appendChild(td);
   }
 
+  // Power table (hidden until "Show power table" is pressed). Positive = absorbed, negative = supplied.
+  function renderPower(result) {
+    const body = document.querySelector('#powerResults tbody');
+    const note = $('powerNote');
+    body.replaceChildren();
+    if (!result || result.status !== 'ok') {
+      note.textContent = 'Empty until a simulation has run.';
+      return;
+    }
+    let absorbed = 0, supplied = 0;
+    result.components.forEach((c) => {
+      if (c.type === 'ground') return;
+      const noise = Math.abs(c.power) < NOISE.W;
+      if (!noise) { if (c.power > 0) absorbed += c.power; else supplied -= c.power; }
+      const tr = document.createElement('tr');
+      fillCell(tr, COMPONENT_DEFS[c.type].label);
+      fillCell(tr, c.name);
+      fillCell(tr, formatQuantity(c.power, 'W'), exact(c.power, 'W'));
+      fillCell(tr, noise ? '\u2013' : c.power > 0 ? 'Absorbs' : 'Supplies');
+      body.appendChild(tr);
+    });
+    note.textContent = 'Total supplied: ' + formatQuantity(supplied, 'W') +
+      ' \u00B7 total absorbed: ' + formatQuantity(absorbed, 'W') +
+      ' \u00B7 difference: ' + formatQuantity(supplied - absorbed, 'W') + '. Positive power is absorbed, negative is supplied.';
+  }
+
   function renderTables(result) {
     const compBody = document.querySelector('#componentResults tbody');
     const nodeBody = document.querySelector('#nodeVoltages tbody');
     compBody.replaceChildren();
     nodeBody.replaceChildren();
+    renderPower(result);
     if (!result || result.status !== 'ok') return;
 
     result.components.forEach((c) => {
@@ -234,6 +261,14 @@ const Results = (function () {
     setNotes(false);
     setStatus('idle', 'Press Run to simulate the circuit.', []);
     Model.onChange(markStale);
+
+    const toggle = $('powerToggle');
+    toggle.addEventListener('click', () => {
+      const show = $('powerSection').hidden;
+      $('powerSection').hidden = !show;
+      toggle.textContent = show ? 'Hide power table' : 'Show power table';
+      toggle.setAttribute('aria-expanded', String(show));
+    });
   }
 
   return {
