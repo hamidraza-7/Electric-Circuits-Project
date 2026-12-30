@@ -59,7 +59,8 @@ const Simulation = (function () {
   const RELATIVE_TOLERANCE = 1e-9;
   const PIVOT_TOLERANCE = 1e-13;     // relative to the largest matrix entry
   const RESIDUAL_TOLERANCE = 1e-8;
-  const CURRENT_NOISE = 1e-12;       // currents below this (amps) count as zero
+  const OPAMP_RAIL = 12;             // op amp output limit in volts (+12 V / -12 V supply)
+  const CURRENT_NOISE = 1e-12;      // currents below this (amps) count as zero
 
   const SUPPORTED_TYPES = [
     'vsource', 'isource', 'ground', 'opamp', 'resistor', 'capacitor', 'inductor', 'diode', 'led', 'switch'
@@ -534,11 +535,17 @@ const Simulation = (function () {
 
       // Ideal op amp: unknown I = current flowing from the output node into the op amp.
       // KCL at the output node gets +I; the extra equation is V(in+) - V(in-) = 0.
+      // A saturated op amp (el.sat = +1 / -1) instead holds its output at the supply rail.
       opamps.forEach((el, k) => {
         const row = n + m + k;
         addA(idx(el.nc), row, 1);
-        addA(row, idx(el.nb), 1);
-        addA(row, idx(el.na), -1);
+        if (el.sat) {
+          addA(row, idx(el.nc), 1);
+          b[row] = el.sat * OPAMP_RAIL;
+        } else {
+          addA(row, idx(el.nb), 1);
+          addA(row, idx(el.na), -1);
+        }
       });
       return { A: A, b: b };
     }
@@ -546,7 +553,8 @@ const Simulation = (function () {
     // ---------- Solve (once for linear circuits, Newton-Raphson for diodes) ----------
     let x = [];
     let iterations = 1;
-    if (size > 0) {
+    function solveSystem() {
+      if (size === 0) return;
       if (diodes.length === 0) {
         const sys = assemble();
         x = solveLinear(sys.A, sys.b);
@@ -586,6 +594,34 @@ const Simulation = (function () {
       }
     }
 
+    /*
+     * Op amp supply rails: an output that would go beyond +/- OPAMP_RAIL stops at the rail
+     * (saturates). Solve, pin any op amp that is out of range, solve again, and let one go
+     * again if its inputs say it should come back inside the rails.
+     */
+    opamps.forEach((el) => { el.sat = 0; });
+    const volt = (node) => (idx(node) >= 0 ? x[idx(node)] : 0);
+    for (let pass = 0; ; pass++) {
+      solveSystem();
+      let changed = false;
+      opamps.forEach((el) => {
+        const out = volt(el.nc);
+        const diff = volt(el.nb) - volt(el.na);   // V(in+) - V(in-)
+        if (el.sat === 0 && Math.abs(out) > OPAMP_RAIL + 1e-9) {
+          el.sat = out > 0 ? 1 : -1;
+          changed = true;
+        } else if (el.sat !== 0 && el.sat * diff < -1e-9) {
+          el.sat = 0;
+          changed = true;
+        }
+      });
+      if (!changed) break;
+      if (pass >= 20) fail('noconverge', ['The op amp output kept switching between the supply rails.']);
+    }
+    opamps.forEach((el) => {
+      if (el.sat) warnings.push(el.comp.name + ' is saturated: its output stops at ' + (el.sat > 0 ? '+' : '\u2212') + OPAMP_RAIL + ' V (the supply rail).');
+    });
+
     // ---------- Results ----------
     nodes.forEach((node) => { node.voltage = node.isGround ? 0 : x[node.number - 1]; });
 
@@ -618,7 +654,9 @@ const Simulation = (function () {
           // Voltage = output voltage. Current = what the output terminal supplies to the circuit.
           voltage = el.nc.voltage;
           current = -x[n + m + opamps.indexOf(el)];
-          note = 'Ideal op amp: V(+) = V(-), no input current. Current shown is the output current.';
+          note = el.sat
+            ? 'Saturated at the ' + (el.sat > 0 ? '+' : '\u2212') + OPAMP_RAIL + ' V supply rail. Current shown is the output current.'
+            : 'Ideal op amp: V(+) = V(-), no input current. Current shown is the output current.';
           break;
         default: break;
       }

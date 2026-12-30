@@ -1,0 +1,284 @@
+{
+    "format":  "circuit-sim",
+    "version":  1,
+    "simulated":  true,
+    "components":  [
+                       {
+                           "id":  "c1",
+                           "name":  "V1",
+                           "gx":  8,
+                           "rotation":  90,
+                           "gy":  10,
+                           "type":  "vsource",
+                           "value":  9
+                       },
+                       {
+                           "id":  "c2",
+                           "name":  "GND1",
+                           "gx":  8,
+                           "rotation":  0,
+                           "gy":  15,
+                           "type":  "ground",
+                           "value":  0
+                       },
+                       {
+                           "id":  "c3",
+                           "name":  "V2",
+                           "gx":  8,
+                           "rotation":  90,
+                           "gy":  26,
+                           "type":  "vsource",
+                           "value":  1
+                       },
+                       {
+                           "id":  "c4",
+                           "name":  "GND2",
+                           "gx":  8,
+                           "rotation":  0,
+                           "gy":  31,
+                           "type":  "ground",
+                           "value":  0
+                       },
+                       {
+                           "id":  "c5",
+                           "name":  "R1",
+                           "gx":  18,
+                           "rotation":  0,
+                           "gy":  8,
+                           "type":  "resistor",
+                           "value":  1000
+                       },
+                       {
+                           "id":  "c6",
+                           "name":  "R2",
+                           "gx":  18,
+                           "rotation":  0,
+                           "gy":  24,
+                           "type":  "resistor",
+                           "value":  1000
+                       },
+                       {
+                           "id":  "c7",
+                           "name":  "R3",
+                           "gx":  34,
+                           "rotation":  0,
+                           "gy":  12,
+                           "type":  "resistor",
+                           "value":  1000
+                       },
+                       {
+                           "id":  "c8",
+                           "name":  "U1",
+                           "gx":  34,
+                           "rotation":  0,
+                           "gy":  17,
+                           "type":  "opamp",
+                           "value":  0
+                       },
+                       {
+                           "id":  "c9",
+                           "name":  "GND3",
+                           "gx":  30,
+                           "rotation":  0,
+                           "gy":  22,
+                           "type":  "ground",
+                           "value":  0
+                       }
+                   ],
+    "wires":  [
+                  {
+                      "from":  "c1.b",
+                      "to":  "c2.a",
+                      "path":  [
+                                   {
+                                       "y":  12,
+                                       "x":  8
+                                   },
+                                   {
+                                       "y":  14,
+                                       "x":  8
+                                   }
+                               ],
+                      "id":  "w1"
+                  },
+                  {
+                      "from":  "c3.b",
+                      "to":  "c4.a",
+                      "path":  [
+                                   {
+                                       "y":  28,
+                                       "x":  8
+                                   },
+                                   {
+                                       "y":  30,
+                                       "x":  8
+                                   }
+                               ],
+                      "id":  "w2"
+                  },
+                  {
+                      "from":  "c1.a",
+                      "to":  "c5.a",
+                      "path":  [
+                                   {
+                                       "y":  8,
+                                       "x":  8
+                                   },
+                                   {
+                                       "y":  8,
+                                       "x":  16
+                                   }
+                               ],
+                      "id":  "w3"
+                  },
+                  {
+                      "from":  "c3.a",
+                      "to":  "c6.a",
+                      "path":  [
+                                   {
+                                       "y":  24,
+                                       "x":  8
+                                   },
+                                   {
+                                       "y":  24,
+                                       "x":  16
+                                   }
+                               ],
+                      "id":  "w4"
+                  },
+                  {
+                      "from":  "c5.b",
+                      "to":  "j1",
+                      "path":  [
+                                   {
+                                       "y":  8,
+                                       "x":  20
+                                   },
+                                   {
+                                       "y":  8,
+                                       "x":  24
+                                   },
+                                   {
+                                       "y":  16,
+                                       "x":  24
+                                   },
+                                   {
+                                       "y":  16,
+                                       "x":  28
+                                   }
+                               ],
+                      "id":  "w5"
+                  },
+                  {
+                      "from":  "c6.b",
+                      "to":  "j1",
+                      "path":  [
+                                   {
+                                       "y":  24,
+                                       "x":  20
+                                   },
+                                   {
+                                       "y":  24,
+                                       "x":  28
+                                   },
+                                   {
+                                       "y":  16,
+                                       "x":  28
+                                   }
+                               ],
+                      "id":  "w6"
+                  },
+                  {
+                      "from":  "j1",
+                      "to":  "c8.a",
+                      "path":  [
+                                   {
+                                       "y":  16,
+                                       "x":  28
+                                   },
+                                   {
+                                       "y":  16,
+                                       "x":  32
+                                   }
+                               ],
+                      "id":  "w7"
+                  },
+                  {
+                      "from":  "j1",
+                      "to":  "c7.a",
+                      "path":  [
+                                   {
+                                       "y":  16,
+                                       "x":  28
+                                   },
+                                   {
+                                       "y":  12,
+                                       "x":  28
+                                   },
+                                   {
+                                       "y":  12,
+                                       "x":  32
+                                   }
+                               ],
+                      "id":  "w8"
+                  },
+                  {
+                      "from":  "c7.b",
+                      "to":  "c8.c",
+                      "path":  [
+                                   {
+                                       "y":  12,
+                                       "x":  36
+                                   },
+                                   {
+                                       "y":  12,
+                                       "x":  38
+                                   },
+                                   {
+                                       "y":  17,
+                                       "x":  38
+                                   },
+                                   {
+                                       "y":  17,
+                                       "x":  36
+                                   }
+                               ],
+                      "id":  "w9"
+                  },
+                  {
+                      "from":  "c8.b",
+                      "to":  "c9.a",
+                      "path":  [
+                                   {
+                                       "y":  18,
+                                       "x":  32
+                                   },
+                                   {
+                                       "y":  18,
+                                       "x":  30
+                                   },
+                                   {
+                                       "y":  21,
+                                       "x":  30
+                                   }
+                               ],
+                      "id":  "w10"
+                  }
+              ],
+    "junctions":  [
+                      {
+                          "gx":  28,
+                          "gy":  16,
+                          "id":  "j1"
+                      }
+                  ],
+    "counters":  {
+                     "R":  3,
+                     "U":  1,
+                     "V":  2,
+                     "GND":  3
+                 },
+    "nextId":  10,
+    "nextWireId":  11,
+    "nextJunctionId":  2
+}
